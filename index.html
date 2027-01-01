@@ -208,7 +208,7 @@ body{background:#0b0503}
 <style>
 dialog{border:0;padding:0;background:none;color:var(--ink);width:min(1180px,96vw,138dvh);max-width:none;max-height:none;overflow:visible}dialog::backdrop{background:#070302e0}
 .book{position:relative;aspect-ratio:3/2;background:linear-gradient(90deg,#0000 42%,#3a1f0c66 49.6%,#3a1f0c80 50%,#3a1f0c40 51%,#0000 57%) 0 50%/100% 90% no-repeat,url(openbook.webp) center/100% 100%}
-dialog[open] .book{animation:op .55s cubic-bezier(.2,.8,.3,1)}@keyframes op{from{transform:translateY(40px) scale(.86);opacity:0}}
+dialog::backdrop{opacity:0;transition:opacity .6s ease}dialog.in::backdrop{opacity:1}dialog{will-change:transform,opacity}
 .lp,.rp{position:absolute;top:9%;bottom:8%}.lp{left:8%;width:36%;display:flex;flex-direction:column;justify-content:space-between;text-align:center;align-items:center}.lp h2{font-size:clamp(28px,4vw,50px);margin-top:16%}.lp h2::after{content:"";display:block;width:90px;height:1px;background:#6b4320;margin:22px auto 0}
 .rp{left:55%;width:37.5%;overflow-y:auto;font-size:17.5px;line-height:1.45;scrollbar-width:thin;scrollbar-color:#8a6338 #0000;padding:0 10px 20px 0;-webkit-mask:linear-gradient(#000 94%,#0000);mask:linear-gradient(#000 94%,#0000)}
 .rp .job,.rp .nb,.rp .sc{grid-template-columns:minmax(0,1fr);gap:12px}.rp .job{border-color:#6b432066;padding-top:20px;margin-top:20px}.rp .job:first-child,.rp .nb,.rp .idx,.rp .sc{margin-top:0;padding-top:0;border-top:0}.rp .when,.rp .idx span{color:#5f4127}.rp .job li b{font-size:19px}.rp .idx{columns:1}.rp .idx i{border-color:#6b432099}.rp li{border-color:#6b432066!important}.rp #contact p{margin:0}.rp .body>p+p{margin-top:14px}
@@ -239,15 +239,16 @@ const BOOKS=[['work','Work at Expedia Group',5,4.3,6,28],['noor','Noor, the app 
 const $=i=>document.getElementById(i),room=$('room'),scene=$('scene'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const IDX=[...SKILLS].sort((a,b)=>a[0].localeCompare(b[0])).map(s=>`<div><b>${s[0]}</b><i></i><span>${s[1]}</span></div>`).join('');
 
+let src=null; /* what was clicked last: the book or slides glide out of it */
 /* clickable spots */
-const box=(b,l,f,x)=>{const e=document.createElement('button');e.className='hs';e.setAttribute('aria-label',l);e.style.cssText=`left:${b[0]}%;width:${b[1]}%;bottom:${b[2]}%;height:${b[3]}%`;e.onclick=f;$('hots').append(e);return e};
+const box=(b,l,f,x)=>{const e=document.createElement('button');e.className='hs';e.setAttribute('aria-label',l);e.style.cssText=`left:${b[0]}%;width:${b[1]}%;bottom:${b[2]}%;height:${b[3]}%`;e.onclick=()=>{src=e;f()};$('hots').append(e);return e};
 /* pulling a book out: rendered frames, blended */
 const N=6,sheets=['on','off'].map(s=>BOOKS.map((b,i)=>{const m=new Image();m.src=`book_${s}_${i}.webp`;return m})),cx=[$('c0').getContext('2d'),$('c1').getContext('2d')];
 let want=-1,cur=-1,t=0,raf=0;
-const paint=()=>cx.forEach((c,k)=>{c.clearRect(0,0,640,468);const m=cur>=0&&sheets[k][cur];if(!m||!m.complete||!m.naturalWidth||t<=0)return;const e=Math.min(N,t),a=Math.floor(e),f=e-a,d=(n,o)=>{if(n<1||n>N||o<=0)return;c.globalAlpha=o;c.drawImage(m,(n-1)*640,0,640,468,0,0,640,468)};if(a<1)d(1,f);else{d(a,1);d(a+1,f)}});
-const tick=()=>{raf=0;if(want!==cur&&t>0)t=Math.max(0,t-(calm?N:.5));else{if(want!==cur)cur=want;if(cur>=0)t=Math.min(N,t+(calm?N:.3))}paint();if(want!==cur||(cur>=0&&t<N))raf=requestAnimationFrame(tick)};
+const paint=()=>cx.forEach((c,k)=>{c.clearRect(0,0,640,468);const m=cur>=0&&sheets[k][cur];if(!m||!m.complete||!m.naturalWidth||t<=0)return;const q=Math.min(1,t/N),e=N*q*q*(3-2*q),a=Math.floor(e),f=e-a,d=(n,o)=>{if(n<1||n>N||o<=0)return;c.globalAlpha=o;c.drawImage(m,(n-1)*640,0,640,468,0,0,640,468)};if(a<1)d(1,f);else{d(a,1);d(a+1,f)}});
+let last=0;const tick=now=>{raf=0;const dt=Math.min(40,last?now-last:16);last=now;if(want!==cur&&t>0)t=Math.max(0,t-(calm?N:N*dt/240));else{if(want!==cur)cur=want;if(cur>=0)t=Math.min(N,t+(calm?N:N*dt/480))}paint();if(want!==cur||(cur>=0&&t<N))raf=requestAnimationFrame(tick);else last=0};
 const pull=i=>{want=i;raf||(raf=requestAnimationFrame(tick))};
-BOOKS.forEach((b,i)=>{const e=box(b.slice(2),'Open the book: '+b[1],()=>{pull(i);setTimeout(()=>open(i),calm||(cur===i&&t>4)?60:520)});e.addEventListener('pointerenter',()=>pull(i));e.addEventListener('focus',()=>pull(i))});
+BOOKS.forEach((b,i)=>{const e=box(b.slice(2),'Open the book: '+b[1],()=>{pull(i);setTimeout(()=>open(i),calm||(cur===i&&t>4)?0:330)});e.addEventListener('pointerenter',()=>pull(i));e.addEventListener('focus',()=>pull(i))});
 $('hots').addEventListener('pointerleave',()=>pull(-1));room.addEventListener('pointerleave',()=>pull(-1));
 scene.addEventListener('pointermove',e=>{const r=scene.getBoundingClientRect();if((e.clientX-r.left)/r.width>.31||(e.clientY-r.top)/r.height<.6)pull(-1)});
 box([34.5,12.5,9,33],'Wake Noor the cat and read about the Noor app',()=>open(1,'Hello, I’m Noor. I’m named after an app.'));
@@ -270,11 +271,22 @@ room.addEventListener('pointerleave',()=>{aim(.5,.62);g='';gaze('')});
 if(!calm){const d=$('dust').getContext('2d'),P=Array.from({length:34},()=>({x:330+Math.random()*420,y:120+Math.random()*330,r:.5+Math.random()*1,a:Math.random()*6,v:.05+Math.random()*.12}));let on=true;
  const o=new IntersectionObserver(e=>{on=e[0].isIntersecting;if(on)fly()});let f=0;const fly=()=>{f=0;d.clearRect(0,0,960,540);if(!room.classList.contains('dark'))for(const p of P){p.a+=.006;p.x+=Math.sin(p.a)*.12;p.y-=p.v;if(p.y<110)p.y=450;const k=Math.max(0,1-Math.hypot(p.x-515,p.y-330)/260);d.fillStyle=`rgba(255,205,140,${.55*k*(.6+.4*Math.sin(p.a*3))})`;d.beginPath();d.arc(p.x,p.y,p.r,0,7);d.fill()}if(on)f||(f=requestAnimationFrame(fly))};o.observe(scene)}
 
+/* glide: grow out of the clicked thing, shrink back into it */
+const EASE='cubic-bezier(.22,1,.36,1)',from=(d,el)=>{const r=d.getBoundingClientRect(),b=el&&el.isConnected?el.getBoundingClientRect():null;if(!b||!b.width||b.bottom<0||b.top>innerHeight)return'translate3d(0,48px,0) scale(.9)';
+ const k=Math.max(.16,Math.min(.6,Math.max(b.width/r.width,b.height/r.height)));return`translate3d(${b.left+b.width/2-r.left-r.width/2}px,${b.top+b.height/2-r.top-r.height/2}px,0) scale(${k})`};
+const unfold=(d,el)=>{d.src=el;d.getAnimations().forEach(a=>a.cancel());d.showModal();if(calm){d.classList.add('in');return}const f=from(d,el);void d.offsetWidth;d.classList.add('in');
+ d.animate([{transform:f,opacity:0},{opacity:1,offset:.3},{transform:'none',opacity:1}],{duration:820,easing:EASE})};
+const shut=d=>{if(!d.open||d.going)return;d.classList.remove('in');if(calm){d.close();return}d.going=1;const now=getComputedStyle(d),s0={transform:now.transform==='none'?'none':now.transform,opacity:now.opacity};d.getAnimations().forEach(a=>a.cancel());
+ const a=d.animate([s0,{opacity:1,offset:.45},{transform:from(d,d.src),opacity:0}],{duration:460,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});const end=()=>{if(!d.going)return;d.going=0;d.close();a.cancel()};a.onfinish=end;setTimeout(end,620)};
+/* have the pictures ready before the first click, so nothing pops in */
+addEventListener('load',()=>setTimeout(()=>['openbook.webp','paper.webp','noor_1.webp','noor_2.webp','noor_3.webp','noor_4.webp','noor_5.webp'].forEach(u=>{const m=new Image();m.src=u;m.decode&&m.decode().catch(()=>{});(unfold.keep=unfold.keep||[]).push(m)}),600));
+for(const d of[$('dlg'),$('tour')])d.addEventListener('cancel',e=>{if(e.target===d){e.preventDefault();shut(d)}});
+
 /* open a book */
 const dlg=$('dlg');let at=0;
-const open=(i,title)=>{at=i;$('dt').textContent=title||BOOKS[i][1];dlg.classList.toggle('noorbook',BOOKS[i][0]==='noor');$('rp').replaceChildren($('b-'+BOOKS[i][0]).content.cloneNode(true));$('rp').querySelectorAll('.idx').forEach(e=>e.innerHTML=IDX);draw();$('rp').scrollTop=0;if(!dlg.open)dlg.showModal();$('rp').focus({preventScroll:true})};
-$('x').onclick=()=>dlg.close();$('nx').onclick=()=>open((at+1)%BOOKS.length);dlg.addEventListener('close',()=>pull(-1));
-dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('a[href^="#"]'))dlg.close()});
+const open=(i,title)=>{at=i;$('dt').textContent=title||BOOKS[i][1];dlg.classList.toggle('noorbook',BOOKS[i][0]==='noor');$('rp').replaceChildren($('b-'+BOOKS[i][0]).content.cloneNode(true));$('rp').querySelectorAll('.idx').forEach(e=>e.innerHTML=IDX);draw();$('rp').scrollTop=0;if(!dlg.open)unfold(dlg,src);else if(!calm)for(const e of[$('dt'),$('rp')])e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});$('rp').focus({preventScroll:true})};
+$('x').onclick=()=>shut(dlg);$('nx').onclick=()=>open((at+1)%BOOKS.length);dlg.addEventListener('close',()=>pull(-1));
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('a[href^="#"]'))shut(dlg)});
 
 /* scrolling: backgrounds drift slowly, words and screens float at their own speed */
 const fl=[...document.querySelectorAll('#flow [data-s]')].map(e=>({e,s:+e.dataset.s,d:+e.dataset.d||0,y:0,top:0,h:0})),bg=[...document.querySelectorAll('#stage div')].map(e=>({e,secs:e.dataset.for.split(' ').map($),a:0,b:0})),hero=$('hi');
@@ -309,9 +321,9 @@ addEventListener('load',()=>setTimeout(()=>{if(location.hash&&!/^#(focus|recruit
 const tour=$('tour'),sl=$('sl'),im=[...sl.children];let sn=0;
 const where=()=>{const m=sl.scrollLeft+sl.clientWidth/2;sn=im.reduce((a,e,i)=>Math.abs(e.offsetLeft-sl.offsetLeft+e.offsetWidth/2-m)<Math.abs(im[a].offsetLeft-sl.offsetLeft+im[a].offsetWidth/2-m)?i:a,0);$('sn').textContent=`${sn+1} of ${im.length}`;$('sp').disabled=!sn;$('sx').disabled=sn===im.length-1};
 const go=(i,b)=>{i=Math.max(0,Math.min(im.length-1,i));const e=im[i];sl.scrollTo({left:e.offsetLeft-sl.offsetLeft-Math.max(0,(sl.clientWidth-e.offsetWidth)/2),behavior:b||(calm?'auto':'smooth')})};
-sl.addEventListener('scroll',where);$('sp').onclick=()=>go(sn-1);$('sx').onclick=()=>go(sn+1);$('sc').onclick=()=>tour.close();
-tour.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(sn+d)}});tour.addEventListener('click',e=>{if(e.target===tour)tour.close()});
-document.addEventListener('click',e=>{if(e.target.closest('[data-tour]')){tour.showModal();go(0,'auto');where();sl.focus({preventScroll:true})}});
+sl.addEventListener('scroll',where);$('sp').onclick=()=>go(sn-1);$('sx').onclick=()=>go(sn+1);$('sc').onclick=()=>shut(tour);
+tour.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(sn+d)}});tour.addEventListener('click',e=>{if(e.target===tour)shut(tour)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(b){unfold(tour,b);go(0,'auto');where();sl.focus({preventScroll:true})}});
 
 /* prayer times: Muslim World League angles (Fajr 18, Isha 17), Gurgaon, IST */
 const r=Math.PI/180,S=x=>Math.sin(x*r),C=x=>Math.cos(x*r),LAT=28.4595,LON=77.0266;let asr=1;
