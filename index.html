@@ -18,7 +18,9 @@ h2{font-size:clamp(36px,4.8vw,52px)}h3{font:500 25px/1.15 "Crimson Pro",Georgia,
 button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--go);outline-offset:4px}
 .band{padding:clamp(52px,7vw,100px) max(5vw,20px)}.in{max-width:1120px;margin:auto}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><style>#hi h1{font-size:clamp(38px,4.9vw,92px)!important;line-height:1.1!important}#flow h2{font-size:clamp(40px,6.6vw,104px)!important;line-height:1.05!important}#flow .read h2{font-size:clamp(38px,5vw,74px)!important}.beat h3{font-size:clamp(32px,4vw,60px)!important;line-height:1.1!important}.lp h2{font-size:clamp(26px,3.2vw,40px)!important;line-height:1.15!important}</style><style>#noor,.noorbook{font-family:"EB Garamond",Georgia,serif}#noor .num{font-family:"EB Garamond",Georgia,serif!important}.noorbook .lp h2{font-family:"Noor Title",Georgia,serif!important;font-size:clamp(28px,4vw,50px)!important;line-height:1.05!important}#flow #noor h2{font-family:"Noor Title","Crimson Pro",Georgia,serif!important;font-size:clamp(54px,9vw,140px)!important;line-height:.95!important}</style><script>/* focus mode: remembered on this device, or open the site with #focus */
+</style><style>#hi h1{font-size:clamp(38px,4.9vw,92px)!important;line-height:1.1!important}#flow h2{font-size:clamp(40px,6.6vw,104px)!important;line-height:1.05!important}#flow .read h2{font-size:clamp(38px,5vw,74px)!important}.beat h3{font-size:clamp(32px,4vw,60px)!important;line-height:1.1!important}.lp h2{font-size:clamp(26px,3.2vw,40px)!important;line-height:1.15!important}</style><style>#noor,.noorbook{font-family:"EB Garamond",Georgia,serif}#noor .num{font-family:"EB Garamond",Georgia,serif!important}.noorbook .lp h2{font-family:"Noor Title",Georgia,serif!important;font-size:clamp(28px,4vw,50px)!important;line-height:1.05!important}#flow #noor h2{font-family:"Noor Title","Crimson Pro",Georgia,serif!important;font-size:clamp(54px,9vw,140px)!important;line-height:.95!important}</style><script>/* a reload keeps your place: drop a leftover #section before the browser jumps to it */
+try{const n=performance.getEntriesByType('navigation')[0];if(n&&n.type==='reload'&&location.hash&&!/^#(focus|recruiter)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}catch(e){}</script>
+<script>/* focus mode: remembered on this device, or open the site with #focus */
 {let p=/^#(focus|recruiter)$/.test(location.hash);try{p=p||(!location.hash&&localStorage.getItem('mode')==='plain')}catch(e){}if(p)document.documentElement.dataset.mode='plain'}</script>
 <style>
 #mode{position:absolute;z-index:20;top:14px;right:max(5vw,20px);display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:0 4px;background:none;border:0;color:var(--pa);font-size:18px}
@@ -298,6 +300,10 @@ const flip=on=>{if(busy)return;busy=1;sw.setAttribute('aria-checked',on);try{loc
  else{root.classList.add('drain');plain(false);void scene.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>{root.classList.remove('drain');busy=0}))}};
 sw.onclick=()=>flip(root.dataset.mode!=='plain');
 addEventListener('hashchange',()=>{if(/^#(focus|recruiter)$/.test(location.hash)){plain(true);scrollTo(0,0)}});if($('print'))$('print').onclick=()=>print();
+
+/* menu links: scroll there, keep the address clean */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;const t=$(a.getAttribute('href').slice(1));if(!t)return;e.preventDefault();t.scrollIntoView({behavior:calm?'auto':'smooth'})});
+addEventListener('load',()=>setTimeout(()=>{if(location.hash&&!/^#(focus|recruiter)$/.test(location.hash))try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}},400));
 
 /* Noor slides */
 const tour=$('tour'),sl=$('sl'),im=[...sl.children];let sn=0;
